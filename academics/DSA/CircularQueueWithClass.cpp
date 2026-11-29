@@ -90,7 +90,7 @@ public:
             return data[r];
       }
 
-      int size() { return (r - f + MAX) % MAX + 1; }
+      int size() { return is_empty() ? 0 : (r - f + MAX) % MAX + 1; }
 
       void display()
       {

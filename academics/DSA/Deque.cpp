@@ -131,13 +131,13 @@ public:
             return arr[r];
       }
 
-      int size() { return (r - f + MAX) % MAX + 1; }
+      int size() { return is_empty() ? 0 : (r - f + MAX) % MAX + 1; }
 
       void display()
       {
             if (is_empty())
             {
-                  cout << "Deque is Empty\n";
+                  cout << "Deque is empty" << endl;
                   return;
             }
             cout << "Deque: ";
@@ -156,7 +156,6 @@ public:
 void do_deque()
 {
       Deque dq = Deque();
-
       char x;
       for (int i = 1; i <= 2; i++)
       {
