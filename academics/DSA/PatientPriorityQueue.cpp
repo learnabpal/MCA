@@ -20,21 +20,21 @@ struct Pt
 class PatientPQ
 {
       Pt arr[MAX];
-      int rear;
+      int r;
 
       bool is_full()
       {
-            return rear == MAX - 1;
+            return r == MAX - 1;
       }
       bool is_empty()
       {
-            return rear == -1;
+            return r == -1;
       }
 
       int get_highest_priority()
       {
             int h = 0;
-            for (int i = 1; i <= rear; i++)
+            for (int i = 1; i <= r; i++)
             {
                   if (arr[i].prio > arr[h].prio)
                   {
@@ -47,7 +47,7 @@ class PatientPQ
 public:
       PatientPQ()
       {
-            rear = -1;
+            r = -1;
       }
 
       void enqueue(Pt p)
@@ -63,7 +63,7 @@ public:
                   return;
             }
 
-            arr[++rear] = p;
+            arr[++r] = p;
       }
 
       Pt dequeue()
@@ -75,11 +75,11 @@ public:
             }
             int h = get_highest_priority();
             Pt v = arr[h];
-            for (int i = h; i < rear; i++)
+            for (int i = h; i < r; i++)
             {
                   arr[i] = arr[i + 1];
             }
-            rear--;
+            r--;
             return v;
       }
 
@@ -105,13 +105,13 @@ public:
             cout << "Waiting List\n";
             cout << "ID\tName\tPriority\n";
 
-            for (int i = 0; i <= rear; i++)
+            for (int i = 0; i <= r; i++)
             {
                   cout << arr[i].id << "\t" << arr[i].name << "\t" << arr[i].prio << endl;
             }
       }
 
-      int count() { return rear + 1; }
+      int count() { return r + 1; }
 };
 
 int main()
