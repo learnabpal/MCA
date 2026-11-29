@@ -8,7 +8,7 @@ const string OF = "Deque overflow", UF = "Deque underflow";
 
 class Deque
 {
-      int arr[MAX];
+      char arr[MAX];
       int f, r;
 
       bool is_empty()
@@ -33,7 +33,7 @@ public:
             reset();
       }
 
-      void insert_front(int x)
+      void insert_front(char x)
       {
             if (is_full())
             {
@@ -53,7 +53,7 @@ public:
             arr[f] = x;
       }
 
-      void insert_rear(int x)
+      void insert_rear(char x)
       {
             if (is_full())
             {
@@ -73,14 +73,14 @@ public:
             arr[r] = x;
       }
 
-      void delete_front()
+      char delete_front()
       {
             if (is_empty())
             {
                   cout << UF << endl;
-                  return;
+                  return '\0';
             }
-
+            char v = arr[f];
             if (f == r)
             {
                   reset();
@@ -89,16 +89,17 @@ public:
             {
                   f = incr(f);
             }
+            return v;
       }
 
-      void delete_rear()
+      char delete_rear()
       {
             if (is_empty())
             {
                   cout << UF << endl;
-                  return;
+                  return '\0';
             }
-
+            char v = arr[r];
             if (f == r)
             {
                   reset();
@@ -107,21 +108,26 @@ public:
             {
                   r = decr(r);
             }
+            return v;
       }
 
-      int front()
+      char front()
       {
             if (is_empty())
-                  return -1;
-
+            {
+                  cout << UF << endl;
+                  return '\0';
+            }
             return arr[f];
       }
 
-      int rear()
+      char rear()
       {
             if (is_empty())
-                  return -1;
-
+            {
+                  cout << UF << endl;
+                  return '\0';
+            }
             return arr[r];
       }
 
@@ -134,9 +140,8 @@ public:
                   cout << "Deque is Empty\n";
                   return;
             }
-
+            cout << "Deque: ";
             int i = f;
-
             while (true)
             {
                   cout << arr[i] << " ";
@@ -144,22 +149,21 @@ public:
                         break;
                   i = (i + 1) % MAX;
             }
-
             cout << endl;
       }
 };
 
-int main()
+void do_deque()
 {
       Deque dq = Deque();
 
-      int x;
+      char x;
       for (int i = 1; i <= 2; i++)
       {
             cout << "Insert at front: ";
             cin >> x;
             dq.insert_front(x);
-            cout << "Insert at back: ";
+            cout << "Insert at rear: ";
             cin >> x;
             dq.insert_rear(x);
       }
@@ -174,6 +178,37 @@ int main()
       cout << "Front: " << dq.front() << endl;
       cout << "Rear: " << dq.rear() << endl;
       cout << "Count: " << dq.size() << endl;
+}
 
+void check_palindrome()
+{
+      Deque dq = Deque();
+      string s;
+      cout << "Enter a string: ";
+      cin.ignore();
+      getline(cin, s);
+      for (int i = 0; i < s.length(); i++)
+      {
+            dq.insert_rear(s[i]);
+      }
+      bool is_pd = true;
+      while (dq.size() > 1)
+      {
+            if (dq.delete_front() != dq.delete_rear())
+            {
+                  is_pd = false;
+                  break;
+            }
+      }
+      if (is_pd)
+            cout << "Palindrome string" << endl;
+      else
+            cout << "Not a palindrome string" << endl;
+}
+
+int main()
+{
+      do_deque();
+      check_palindrome();
       return 0;
 }

@@ -62,7 +62,6 @@ public:
                   cout << "Invalid priority. Enter 1-10" << endl;
                   return;
             }
-
             arr[++r] = p;
       }
 
@@ -114,9 +113,8 @@ public:
       int count() { return r + 1; }
 };
 
-int main()
+void do_patient_queue()
 {
-
       PatientPQ ppq = PatientPQ();
 
       for (int i = 0; i <= 3; i++)
@@ -133,19 +131,21 @@ int main()
             ppq.enqueue(p);
       }
 
-      cout << "\n--- Waiting List ---\n";
       ppq.display();
 
-      cout << "\n--- Treat Patient ---\n";
       Pt p = ppq.dequeue();
       cout << "To be treated now: " << endl;
       p.print();
 
-      cout << "\n--- Next Patient ---\n";
       p = ppq.peek();
       cout << "To be treated next: " << endl;
       p.print();
 
       cout << "Total Waiting: " << ppq.count() << endl;
+}
+
+int main()
+{
+      do_patient_queue();
       return 0;
 }
