@@ -1,0 +1,179 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPI Transaction Log Analyser</title>
+    <link rel="stylesheet" href="{% static 'analyser/style.css' %}">
+</head>
+<body>
+<main class="page">
+    <header class="header">
+        <div class="brand-mark">UPI</div>
+        <div>
+            <h1>Transaction Log Analyser</h1>
+            <p>Generate a UPI-style transaction file and perform rule-based analysis of suspicious activity based on the synthetic data.</div>
+    </header>
+
+    <section class="panel workflow">
+        <div>
+            <h2>Transaction Dataset</h2>
+            {% if generated %}
+                <p class="status"><span class="dot"></span> CSV file generated · {{ txn_count }} transactions</p>
+            {% else %}
+                <p class="muted">No CSV file has been generated yet.</p>
+            {% endif %}
+        </div>
+        <div class="actions">
+            {% if not generated %}
+                <form method="post" action="{% url 'generate_csv' %}">
+                    {% csrf_token %}
+                    <button class="button primary" type="submit">Generate CSV</button>
+                </form>
+            {% else %}
+                <a class="button secondary" href="{% url 'download_csv' %}">Download CSV</a>
+                <form method="post" action="{% url 'analyse' %}">
+                    {% csrf_token %}
+                    <button class="button primary" type="submit">Analyse</button>
+                </form>
+                <form method="post" action="{% url 'clear' %}">
+                    {% csrf_token %}
+                    <button class="button clear" type="submit">Clear</button>
+                </form>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if analysis_done %}
+        <section class="section-heading">
+            <h2>Analysis Results</h2>
+            <p>{{ valid_count }} valid transactions analysed</p>
+        </section>
+
+        <section class="metrics">
+            <div class="metric"><span>Total Transactions</span><strong>{{ summary.total }}</strong></div>
+            <div class="metric"><span>Successful</span><strong>{{ summary.success_count }}</strong></div>
+            <div class="metric"><span>Failed</span><strong>{{ summary.failed_count }}</strong></div>
+            <div class="metric"><span>Flagged Transactions</span><strong>{{ flagged_count }}</strong></div>
+        </section>
+
+        <section class="panel">
+            <h2>Transaction Summary</h2>
+            <div class="rate-row">
+                <span>Successful transactions</span>
+                <strong>{{ summary.success_rate|floatformat:2 }}%</strong>
+            </div>
+            <div class="rate-track">
+                <div class="rate-success" style="width: {{ summary.success_rate }}%"></div>
+            </div>
+            <div class="rate-row">
+                <span>Failed transactions</span>
+                <strong>{{ summary.failure_rate|floatformat:2 }}%</strong>
+            </div>
+            <div class="rate-track">
+                <div class="rate-failed" style="width: {{ summary.failure_rate }}%"></div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Daily Transaction Totals</h2>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Transactions</th>
+                        <th>Successful Amount</th>
+                        <th>Failed Amount</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for day in summary.daily_totals %}
+                        <tr>
+                            <td>{{ day.date|date:"d M Y" }}</td>
+                            <td>{{ day.count }}</td>
+                            <td>₹{{ day.success_amount|floatformat:2 }}</td>
+                            <td>₹{{ day.failed_amount|floatformat:2 }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="4">No valid transactions found.</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="two-columns">
+            <div class="panel">
+                <h2>Top 10 Receivers</h2>
+                <p class="muted small">Ranked by successful transaction amount.</p>
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Receiver</th>
+                        <th>Amount</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    {% for receiver in summary.top_receivers %}
+                        <tr>
+                            <td>{{ receiver.name }}</td>
+                            <td>₹{{ receiver.amount|floatformat:2 }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="2">No successful transactions.</td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="panel busiest">
+                <h2>Busiest Hour</h2>
+                {% if summary.busiest_hours %}
+                    {% for hour in summary.busiest_hours %}
+                        <strong>{{ hour }}</strong>
+                    {% endfor %}
+                    <p class="muted">{{ summary.busiest_count }} transactions</p>
+                {% else %}
+                    <p class="muted">No transactions available.</p>
+                {% endif %}
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="section-title-row">
+                <div>
+                    <h2>Suspicious Transactions</h2>
+                    <p class="muted small">Flagged transactions are ordered by risk score.</p>
+                </div>
+                <span class="count-badge">{{ flagged_count }} flagged</span>
+            </div>
+            {% for alert in alerts %}
+                <article class="alert">
+                    <div class="alert-top">
+                        <strong>{{ alert.txn_id }}</strong>
+                        <span class="risk {{ alert.risk_level|lower }}">{{ alert.risk_level }} · {{ alert.risk_score }} points</span>
+                    </div>
+                    <p class="alert-info">{{ alert.timestamp|date:"d M Y, H:i:s" }} &nbsp;|&nbsp; {{ alert.sender }} to {{ alert.receiver }} &nbsp;|&nbsp; ₹{{ alert.amount|floatformat:2 }} &nbsp;|&nbsp; {{ alert.status }}</p>
+                    {% for reason in alert.reasons %}
+                        <p class="reason">{{ reason }}</p>
+                    {% endfor %}
+                </article>
+            {% empty %}
+                <p class="muted">No transactions triggered the fraud rules.</p>
+            {% endfor %}
+        </section>
+
+        {% if has_errors %}
+            <p class="error-note">Some invalid CSV rows were skipped and recorded in <strong>logs/errors.log</strong>.</p>
+        {% endif %}
+    {% endif %}
+
+    <footer></footer>
+</main>
+</body>
+</html>

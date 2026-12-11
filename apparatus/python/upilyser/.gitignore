@@ -1,0 +1,6 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+data/transactions.csv
+logs/errors.log
