@@ -1,25 +1,29 @@
 import java.util.*;
 
 public class Sort {
-      static int[] bubble(int[] array) {
-            int n = array.length;
+      static int[] bubble(int[] arr) {
+            int n = arr.length;
             int count = 0;
             for (int i = 0; i < n - 1; i++) {
                   for (int j = 0; j < n - i - 1; j++) {
                         count++;
-                        if (array[j] > array[j + 1]) {
-                              int temp = array[j];
-                              array[j] = array[j + 1];
-                              array[j + 1] = temp;
+                        if (arr[j] > arr[j + 1]) {
+                              int temp = arr[j];
+                              arr[j] = arr[j + 1];
+                              arr[j + 1] = temp;
                         }
                   }
             }
             System.out.println(count);
-            return array;
+            return arr;
       }
 
-      static int[] merge(int[]array){
-            return array;
+	static int[] selection(int arr) {
+		return arr;
+      }
+
+      static int[] merge(int[] arr){
+            return arr;
       }
 
       public static void main(String[] args) {
