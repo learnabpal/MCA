@@ -131,7 +131,7 @@ def generate_txns( file_path, count = randomiser.randint(450, 550) ) :
 					txn[ "timestamp" ].strftime(DATE_FORMAT),
 					txn[ "sender" ],
 					txn[ "receiver" ],
-					f"{txn[ "amount" ]:.2f}",
+					f"{txn[ 'amount' ]:.2f}",
 					txn[ "status" ],
 				]
 			)
