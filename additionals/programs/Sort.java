@@ -18,7 +18,12 @@ public class Sort {
             return arr;
       }
 
-	static int[] selection(int arr) {
+      static int[] insertion(int[] arr){
+            return arr; 
+      }
+
+      static int[] selection(int[] arr) {
+            
 		return arr;
       }
 
