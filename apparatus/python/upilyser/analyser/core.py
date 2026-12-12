@@ -113,7 +113,7 @@ def generate_txns( file_path, count = randomiser.randint(450, 550) ) :
 		)
 		tid += 1
 	
-	# Handwritten insertion sort wrt timestamp order.
+	# Sorted using insertion sort wrt timestamp order.
 	insertion_sort(txns, lambda tx : tx[ "timestamp" ])
 	
 	output_path = Path(file_path)
