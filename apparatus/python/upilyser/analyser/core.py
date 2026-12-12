@@ -2,15 +2,30 @@ import csv
 import math
 import random
 from collections import deque
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from typing import cast, get_args, Literal, TypedDict
 
 
 
 
-FIELDS = [ "txn_id", "timestamp", "sender", "receiver", "amount", "status" ]
+Status = Literal[ "SUCCESS", "FAILURE" ]
+
+
+class Txn(TypedDict) :
+	txn_id: str
+	timestamp: datetime
+	sender: str
+	receiver: str
+	amount: float
+	status: Status
+
+
+# create the list of fields/keys of the Txn.
+FIELDS = list(Txn.__annotations__.keys())
 
 randomiser = random.Random(42)
+DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
 
 
 def insertion_sort( items, key_fn, descending = False ) :
@@ -30,7 +45,7 @@ def insertion_sort( items, key_fn, descending = False ) :
 	return result
 
 
-def generate_txns( file_path, count = randomiser.randint(475, 525) ) :
+def generate_txns( file_path, count = randomiser.randint(450, 550) ) :
 	"""Create a CSV containing normal transactions and a few demonstration anomalies."""
 	dx = 14  # days
 	# start time is dx days before today.
@@ -40,55 +55,63 @@ def generate_txns( file_path, count = randomiser.randint(475, 525) ) :
 	# 25 merchant ids.
 	receivers = [ f"MERCHANT{number:04d}" for number in range(1, 26) ]
 	
-	txns = [ ]
-	
+	txns: list[ Txn ] = [ ]
+	tid = 0
+	# random txns with random time as start time + a random second value between 0 and dx days.
 	for number in range(count) :
-		# start time + a random second value between 0 and dx days.
-		timestamp = start_time + timedelta(seconds = randomiser.randint(0, dx * 24 * 60 * 60))
 		txns.append(
-			{
-				"timestamp" : timestamp,
-				"sender"    : randomiser.choice(senders),
-				"receiver"  : randomiser.choice(receivers),
-				"amount"    : round(randomiser.uniform(50, 5000), 2),
-				"status"    : "SUCCESS" if randomiser.random() < 0.96 else "FAILED",
-			}
+			Txn(
+				txn_id = f"TXN{tid:06d}",
+				timestamp = start_time + timedelta(seconds = randomiser.randint(0, dx * 24 * 60 * 60)),
+				sender = randomiser.choice(senders),
+				receiver = randomiser.choice(receivers),
+				amount = round(randomiser.uniform(50, 5000), 2),
+				status = cast(Status, "SUCCESS" if randomiser.random() < 0.96 else "FAILURE")
+			)
 		)
+		tid += 1
 	
 	# 5 or more transactions from one sender within ten minutes.
 	for number in range(randomiser.randint(5, 15)) :
 		txns.append(
-			{
-				"timestamp" : start_time + timedelta(days = 6, hours = 10) + timedelta(minutes = max(number, 10)),
-				"sender"    : "UPI0001",
-				"receiver"  : f"BURST{number + 1:04d}",
-				"amount"    : round(randomiser.uniform(500, 25000), 2),
-				"status"    : "SUCCESS",
-			}
+			Txn(
+				txn_id = f"TXN{tid:06d}",
+				timestamp = start_time + timedelta(days = 6, hours = 12) + timedelta(minutes = max(number, 10)),
+				sender = "UPI0001",
+				receiver = f"BURST{number + 1:04d}",
+				amount = round(randomiser.uniform(500, 25000), 2),
+				status = "SUCCESS"
+			)
 		)
+		tid += 1
 	
 	# More than 1 unusually large payments.
 	for number in range(randomiser.randint(2, 4)) :
 		txns.append(
-			{
-				"timestamp" : start_time + timedelta(days = 6, hours = 16) + timedelta(minutes = number),
-				"sender"    : "UPI0002",
-				"receiver"  : f"MERCHANT{number + 1:04d}",
-				"amount"    : round(randomiser.uniform(50000, 100000), 2),
-				"status"    : "SUCCESS",
-			}
+			Txn(
+				txn_id = f"TXN{tid:06d}",
+				timestamp = start_time + timedelta(days = 6, hours = 16) + timedelta(minutes = number),
+				sender = "UPI0002",
+				receiver = f"MERCHANT{number + 1:04d}",
+				amount = round(randomiser.uniform(50000, 100000), 2),
+				status = "SUCCESS"
+			)
 		)
+		tid += 1
+	
 	# More than 1 large payments to a new receiver.
 	for number in range(randomiser.randint(2, 4)) :
 		txns.append(
-			{
-				"timestamp" : start_time + timedelta(days = 4, hours = 20) + timedelta(minutes = number),
-				"sender"    : "UPI0003",
-				"receiver"  : f"FIRSTTIME{number + 1:04d}",
-				"amount"    : round(randomiser.uniform(75000, 150000), 2),
-				"status"    : "SUCCESS",
-			}
+			Txn(
+				txn_id = f"TXN{tid:06d}",
+				timestamp = start_time + timedelta(days = 4, hours = 20) + timedelta(minutes = number),
+				sender = "UPI0003",
+				receiver = f"FIRSTTIME{number + 1:04d}",
+				amount = round(randomiser.uniform(75000, 150000), 2),
+				status = "SUCCESS"
+			)
 		)
+		tid += 1
 	
 	# Handwritten insertion sort wrt timestamp order.
 	insertion_sort(txns, lambda tx : tx[ "timestamp" ])
@@ -101,16 +124,17 @@ def generate_txns( file_path, count = randomiser.randint(475, 525) ) :
 		writer = csv.writer(output_file)
 		writer.writerow(FIELDS)  # write the header row first
 		for number, txn in enumerate(txns, start = 1) :
+			# write each record row from each field of the txn.
 			writer.writerow(
 				[
-					f"TXN{number:06d}",
-					txn[ "timestamp" ].strftime("%Y-%m-%d %H:%M:%S"),
+					txn[ "txn_id" ],
+					txn[ "timestamp" ].strftime(DATE_FORMAT),
 					txn[ "sender" ],
 					txn[ "receiver" ],
 					f"{txn[ "amount" ]:.2f}",
 					txn[ "status" ],
 				]
-			)  # write each record row
+			)
 	finally :
 		if output_file is not None : output_file.close()
 	
@@ -119,7 +143,7 @@ def generate_txns( file_path, count = randomiser.randint(475, 525) ) :
 
 def parse_txns( csv_file, err_file ) :
 	"""Read CSV rows into dictionaries and write invalid rows to errors.log."""
-	txns = [ ]
+	txns: list[ Txn ] = [ ]
 	txn_id_set = set()
 	input_file = None
 	error_file = None
@@ -140,7 +164,7 @@ def parse_txns( csv_file, err_file ) :
 				# create a dictionary object for each record row.
 				txn = { field : value.strip() for field, value in zip(FIELDS, row) }
 				# convert string to datetime.
-				txn[ "timestamp" ] = datetime.strptime(txn[ "timestamp" ], "%Y-%m-%d %H:%M:%S")
+				txn[ "timestamp" ] = datetime.strptime(txn[ "timestamp" ], DATE_FORMAT)
 				# convert string to float.
 				txn[ "amount" ] = float(txn[ "amount" ])
 				# convert string to uppercase.
@@ -149,10 +173,10 @@ def parse_txns( csv_file, err_file ) :
 				if not txn[ "txn_id" ] or txn[ "txn_id" ] in txn_id_set : raise ValueError("Transaction ID is blank or duplicated.")
 				if not txn[ "sender" ] or not txn[ "receiver" ] : raise ValueError("Sender or receiver is blank.")
 				if not math.isfinite(txn[ "amount" ]) or txn[ "amount" ] <= 0 : raise ValueError("Amount must be a positive number.")
-				if txn[ "status" ] not in [ "SUCCESS", "FAILED" ] : raise ValueError("Status must be SUCCESS or FAILED.")
+				if txn[ "status" ] not in get_args(Status) : raise ValueError("Status must be SUCCESS or FAILURE.")
 				
 				txn_id_set.add(txn[ "txn_id" ])
-				txns.append(txn)
+				txns.append(Txn(**txn))
 			except (ValueError, TypeError, OverflowError) as error :
 				error_file.write(f"Line {line}: {error}. Data: {row}\n")
 	
@@ -168,16 +192,22 @@ def parse_txns( csv_file, err_file ) :
 	return txns
 
 
-def calculate_summary( txns ) :
-	daily_totals = { }
-	receiver_totals = { }
-	status_counts = { "SUCCESS" : 0, "FAILED" : 0 }
+class DailyTotal(TypedDict) :
+	count: int
+	success_amount: float
+	failed_amount: float
+
+
+def calculate_summary( txns: list[ Txn ] ) :
+	daily_totals: dict[ date, DailyTotal ] = { }
+	receiver_totals: dict[ str, float ] = { }
+	status_counts: dict[ Status, int ] = { status : 0 for status in get_args(Status) }  # initialise all statuses with zero.
 	hour_counts = { hour : 0 for hour in range(24) }  # initialise all hours 0-23 with zero.
 	
 	for txn in txns :
 		day = txn[ "timestamp" ].date()
 		# initialise 'day' fields if not present, to prevent errors.
-		if day not in daily_totals : daily_totals[ day ] = { "count" : 0, "success_amount" : 0.0, "failed_amount" : 0.0 }
+		if day not in daily_totals : daily_totals[ day ] = DailyTotal(count = 0, success_amount = 0.0, failed_amount = 0.0)
 		
 		daily_totals[ day ][ "count" ] += 1  # count of that day increments by 1
 		status_counts[ txn[ "status" ] ] += 1  # SUCCESS or FAILURE increments by 1
@@ -209,12 +239,12 @@ def calculate_summary( txns ) :
 	
 	total = len(txns)
 	success_rate = status_counts[ "SUCCESS" ] / total * 100 if total else 0
-	failure_rate = status_counts[ "FAILED" ] / total * 100 if total else 0
+	failure_rate = status_counts[ "FAILURE" ] / total * 100 if total else 0
 	
 	return {
 		"total"         : total,
 		"success_count" : status_counts[ "SUCCESS" ],
-		"failed_count"  : status_counts[ "FAILED" ],
+		"failed_count"  : status_counts[ "FAILURE" ],
 		"success_rate"  : success_rate,
 		"failure_rate"  : failure_rate,
 		"daily_totals"  : [ { "date" : day, **values } for day, values in daily_items ],
@@ -224,11 +254,11 @@ def calculate_summary( txns ) :
 	}
 
 
-def find_suspicious_txns( txns ) :
+def find_suspicious_txns( txns: list[ Txn ] ) :
 	"""Apply the three project rules and return alerts in descending risk order."""
-	sender_amounts = { }
+	sender_amounts: dict[ str, list[ float ] ] = { }
 	for txn in txns :
-		sender_amounts.setdefault(txn[ "sender" ], [ ]).append(txn[ "amount" ])
+		sender_amounts.setdefault(txn[ "sender" ], list()).append(txn[ "amount" ])
 	
 	# calculate mean and standard deviation of amounts for each sender.
 	sender_statistics = { }
@@ -237,7 +267,7 @@ def find_suspicious_txns( txns ) :
 		variance = sum((amount - mean) ** 2 for amount in amounts) / len(amounts)
 		sender_statistics[ sender ] = { "mean" : mean, "sd" : math.sqrt(variance) }
 	
-	chronological = insertion_sort(txns, lambda tx : tx[ "timestamp" ])
+	chronological: list[ Txn ] = insertion_sort(txns, lambda tx : tx[ "timestamp" ])
 	sender_windows = { }
 	sender_receivers = { }
 	flagged = { }
@@ -255,10 +285,10 @@ def find_suspicious_txns( txns ) :
 		
 		alert = flagged[ txn_id ]
 		statistics = sender_statistics[ sender ]
-		deviation = statistics[ "sd" ]
+		std_dev = statistics[ "sd" ]
 		
-		if deviation > 0 :
-			z_score = (txn[ "amount" ] - statistics[ "mean" ]) / deviation
+		if std_dev > 0 :
+			z_score = (txn[ "amount" ] - statistics[ "mean" ]) / std_dev
 			if z_score > 3 :
 				alert[ "risk_score" ] += 40
 				alert[ "reasons" ].append(f"Amount is unusually high for this sender (z-score: {z_score:.2f}).")
