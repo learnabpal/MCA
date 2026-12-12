@@ -287,26 +287,31 @@ def find_suspicious_txns( txns: list[ Txn ] ) :
 		statistics = sender_statistics[ sender ]
 		std_dev = statistics[ "sd" ]
 		
+		# rule 1: unusually high txn amount
 		if std_dev > 0 :
 			z_score = (txn[ "amount" ] - statistics[ "mean" ]) / std_dev
 			if z_score > 3 :
 				alert[ "risk_score" ] += 40
 				alert[ "reasons" ].append(f"Amount is unusually high for this sender (z-score: {z_score:.2f}).")
 		
-		recent = sender_windows.setdefault(sender, deque())
+		# rule 2: rapid transactions within a 10-minute window
 		# calculate the time difference between the current transaction and the oldest recorded transaction.
 		# remove timestamps that are older than the current transaction's 10-minute window.
+		recent = sender_windows.setdefault(sender, deque())
 		while recent and txn[ "timestamp" ] - recent[ 0 ] > timedelta(minutes = 10) :
 			recent.popleft()
 		# then add the current transaction timestamp to the end of the queue.
 		recent.append(txn[ "timestamp" ])
+		
 		if len(recent) > 5 :
 			alert[ "risk_score" ] += 35
 			alert[ "reasons" ].append(f"More than five transactions from this sender within ten minutes ({len(recent)} found).")
 		
 		receivers = sender_receivers.setdefault(sender, set())
+		
+		# rule 3: first-time receiver with a large amount
 		# the sender has never previously transacted with this receiver (according to the recorded history) and
-		# transaction amount is at least 10000.
+		# transaction amount is at least 10,000.
 		if txn[ "receiver" ] not in receivers and txn[ "amount" ] >= 10000 :
 			alert[ "risk_score" ] += 25
 			alert[ "reasons" ].append(f"First transaction to this receiver with an amount of at least ₹{10000:,.0f}.")
