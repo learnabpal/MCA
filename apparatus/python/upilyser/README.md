@@ -69,8 +69,7 @@ upilyser/
 │   ├── apps.py
 │   ├── urls.py
 │   ├── views.py
-│   ├── generator.py
-│   └── analysis.py
+│   ├── core.py
 ├── templates/analyser/home.html
 ├── static/analyser/style.css
 ├── data/
