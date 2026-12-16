@@ -156,7 +156,10 @@
                     <h2>Suspicious Transactions</h2>
                     <p class="muted small">Flagged transactions are ordered by risk score.</p>
                 </div>
-                <span class="count-badge">{{ flagged_count }} flagged</span>
+                <div class="actions">
+                    <a class="button secondary" href="{% url 'download_flagged_csv' %}">Download Flagged CSV</a>
+                    <span class="count-badge">{{ flagged_count }} flagged</span>
+                </div>
             </div>
             {% for alert in alerts %}
                 <article class="alert">

@@ -1,10 +1,10 @@
 from pathlib import Path
 
-from django.http import FileResponse, Http404, HttpResponseRedirect
+from django.http import FileResponse, Http404, HttpResponse, HttpResponseRedirect
 from django.shortcuts import render
 from django.urls import reverse
 
-from .core import generate_txns, calculate_summary, find_suspicious_txns, parse_txns
+from .core import export_flagged_txns, generate_txns, calculate_summary, find_suspicious_txns, parse_txns
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 CSV_FILE = BASE_DIR / "data" / "transactions.csv"
@@ -36,6 +36,16 @@ def download_csv(request):
     if not CSV_FILE.exists():
         raise Http404("Generate the CSV file first.")
     return FileResponse(open(CSV_FILE, "rb"), as_attachment=True, filename="transactions.csv")
+
+
+def download_flagged_csv(request):
+    if not CSV_FILE.exists():
+        raise Http404("Generate the CSV file first.")
+
+    alerts = find_suspicious_txns(parse_txns(CSV_FILE, ERROR_FILE))
+    response = HttpResponse("\ufeff" + export_flagged_txns(alerts), content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="flagged_transactions.csv"'
+    return response
 
 
 def analyse(request):

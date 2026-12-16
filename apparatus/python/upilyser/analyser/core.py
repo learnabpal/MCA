@@ -3,8 +3,9 @@ import math
 import random
 from collections import deque
 from datetime import date, datetime, timedelta
+from io import StringIO
 from pathlib import Path
-from typing import cast, get_args, Literal, TypedDict
+from typing import TextIO, cast, get_args, Literal, TypedDict
 
 
 
@@ -23,6 +24,7 @@ class Txn(TypedDict) :
 
 # create the list of fields/keys of the Txn.
 FIELDS = list(Txn.__annotations__.keys())
+FLAGGED_TXN_FIELDS = [ *FIELDS, "risk_score", "risk_level", "reasons" ]
 
 randomiser = random.Random(42)
 DATE_FORMAT = "%Y-%m-%d %H:%M:%S"
@@ -329,3 +331,28 @@ def find_suspicious_txns( txns: list[ Txn ] ) :
 			alerts.append(alert)
 	
 	return insertion_sort(alerts, lambda al : al[ "risk_score" ], descending = True)
+
+
+def export_flagged_txns( alerts, output_file: TextIO | None = None ) :
+	"""Write flagged transactions as CSV and return its UTF-8 text when no file is supplied."""
+	created_output = output_file is None
+	if output_file is None : output_file = StringIO(newline = "")
+	
+	writer = csv.writer(output_file, lineterminator = "\n")
+	writer.writerow(FLAGGED_TXN_FIELDS)
+	for alert in alerts :
+		writer.writerow(
+			[
+				alert[ "txn_id" ],
+				alert[ "timestamp" ].strftime(DATE_FORMAT),
+				alert[ "sender" ],
+				alert[ "receiver" ],
+				f"{alert[ 'amount' ]:.2f}",
+				alert[ "status" ],
+				alert[ "risk_score" ],
+				alert[ "risk_level" ],
+				" | ".join(alert[ "reasons" ]),
+			]
+		)
+	
+	return output_file.getvalue() if created_output else None
