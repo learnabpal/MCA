@@ -93,8 +93,8 @@ void merge(int arr[], int low, int mid, int high)
 	int n1 = mid - low + 1;
 	int n2 = high - mid;
 
-	int *left = new int[n1];
-	int *right = new int[n2];
+	int left[n1];
+	int right[n2];
 
 	for (int i = 0; i < n1; i++)
 		left[i] = arr[low + i];
@@ -118,8 +118,6 @@ void merge(int arr[], int low, int mid, int high)
 	while (j < n2)
 		arr[k++] = right[j++];
 
-	delete[] left;
-	delete[] right;
 }
 
 void merge_sort(int arr[], int low, int high)
